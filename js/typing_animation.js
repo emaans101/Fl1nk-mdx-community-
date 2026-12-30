@@ -1,0 +1,41 @@
+"use strict";
+
+//////////////////////////////////////////
+// Add dynamic typing effect on home page
+////////////////////////////////////////////
+
+function typing_animation()  {
+
+    // get the text elements and the text to display
+    const first_part = document.querySelector("#first-line");
+    const second_part = document.querySelector("#second-line");
+
+    const first_text = "Find your people";
+    const second_text = "at MDX";
+
+    // function to display the text dynamically
+    function textTypingEffect(element, text, i = 0) {
+        if (i < text.length) {
+            element.textContent += text[i];
+            setTimeout(() => textTypingEffect(element, text, i + 1), 100);
+            
+        } else if (element === first_part) {
+            textTypingEffect(second_part, second_text);
+        }
+    }
+
+    // show the text straight away for people who prefer less motion
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        first_part.textContent = first_text;
+        second_part.textContent = second_text;
+        return;
+    }
+
+    // start the typing
+    textTypingEffect(first_part, first_text);
+}
+
+// run typing effect only on home page
+if (document.getElementById("first-line")) {
+    typing_animation();
+}
