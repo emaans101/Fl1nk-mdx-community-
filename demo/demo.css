@@ -1,0 +1,3 @@
+/* the notice shown at the top of the GitHub Pages demo */
+.demo-notice { padding: 8px 16px; background: #11143e; color: white; font-size: 0.88rem; text-align: center; }
+.demo-notice button { margin-left: 8px; padding: 0; border: 0; background: none; color: #ffd52e; font-weight: 600; text-decoration: underline; }

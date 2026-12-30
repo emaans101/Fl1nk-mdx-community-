@@ -10,8 +10,8 @@ function typing_animation()  {
     const first_part = document.querySelector("#first-line");
     const second_part = document.querySelector("#second-line");
 
-    const first_text = "Find Your People";
-    const second_text = "At MDX";
+    const first_text = "Find your people";
+    const second_text = "at MDX";
 
     // function to display the text dynamically
     function textTypingEffect(element, text, i = 0) {
@@ -22,6 +22,13 @@ function typing_animation()  {
         } else if (element === first_part) {
             textTypingEffect(second_part, second_text);
         }
+    }
+
+    // show the text straight away for people who prefer less motion
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        first_part.textContent = first_text;
+        second_part.textContent = second_text;
+        return;
     }
 
     // start the typing

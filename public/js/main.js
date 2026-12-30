@@ -1,1534 +1,1036 @@
+"use strict";
+
 /////////////////////////////////////////////////
-//              Section: Get HTML Elements
+// Shared helpers
 /////////////////////////////////////////////////
 
-// get page navigation elements & login/register buttons
-const form_checkbox = document.getElementById("checkbox");
-const home_view = document.getElementById('home-view');
-const login_register_page = document.getElementById('auth-page');
-const profile_setup_page = document.getElementById('profile-page');
-const navbar_buttons = document.querySelectorAll("nav button[data-page]");
+const get = id => document.getElementById(id);
 
-const pages = document.querySelectorAll('.page');
-const signup_button = document.getElementById("show-signup");
-const login_button = document.getElementById("show-login");
+const home_view = get("home-view");
+const auth_page = get("auth-page");
+const pages = document.querySelectorAll(".page");
 
-// get community content elemts & posts elements
-const community_image = document.getElementById("community-page-img");
-const community_category = document.getElementById("community-category");
-const community_members = document.getElementById("community-members");
-
-const post_popup = document.getElementById("post-popup");
-const create_post_button = document.getElementById("create-post-button");
-const cancel_post_button = document.getElementById("cancel-post");
-const post_form = document.getElementById("post-card");
-const media_input_button = document.getElementById("post-media");
-const following_posts_tab = document.getElementById("following-posts-tab");
-const your_posts_tab = document.getElementById("your-posts-tab");
-
-// community cards and filters
-const community_grid = document.querySelector('.communities-grid');
-const community_form = document.querySelector('.community-bar');
-const community_search = document.getElementById('community-search');
-const category_filter = document.getElementById('category-filter');
-
-// community tabs and details
-const joined_tab = document.getElementById('joined-count');
-const discover_tab = document.getElementById('discover-count');
-const discussion_button = document.getElementById('discussion-button');
-const discussion_posts = document.getElementById('discussion-posts');
-const community_title = document.getElementById('community-title');
-const join_or_leave_button = document.getElementById('membership-button');
-const community_status = document.getElementById('membership-status');
-
-// community dropdowns
-const post_community = document.getElementById('post-community');
-const feed_community = document.getElementById('feed-comunity');
-const post_search = document.getElementById("post-search");
-
-// get the profile elements
-const profile_form = document.getElementById("profile-setup-form");
-const profileButton = document.getElementById("profile-button");
-const profileDropdown = document.getElementById("profile-dropdown");
-const view_your_profile = document.getElementById("view-user-profile");
-const classmateList = document.querySelector(".student-cards");
-const profile_status = document.getElementById("stu-profile-status");
-
-// get the post elements
-const published_posts = document.getElementById("publish-post");
-const postFeedback = document.getElementById("post-feedback");
-const cardLayout = document.querySelector("#post-card-layout .publish-post-card");
-
-// get profile post elements
-const myPosts = document.getElementById("my-posts");
-const noPosts = document.getElementById("stu-no-posts");
-
-// get the classmate page elements
-const studentFilters = document.getElementById("classmate-filters");
-const studentSearch = document.getElementById("student-search");
-const studentCount = document.getElementById("students-count");
-const studentTemplate = document.getElementById("complete-student-card");
-const followProfile = document.getElementById("follow-profile");
-
-// get the registration form elements
-const registerForm = document.getElementById('register-form');
-const registerFeedback = document.getElementById('success-message');
-const profileFeedback = document.getElementById("profile-feedback");
-const registration_photo = document.getElementById('profile-image');
-const backToRegistration = document.getElementById('back-to-registration');
-
-// notification feature elements
-const notifications = document.getElementById("notifications");
-const request_list = document.getElementById("request-list");
-const request_template = document.getElementById("request-template");
-const no_requests = document.getElementById("no-requests");
-
-// get campus resources elements
-const weather_temperature = document.getElementById("weather-temperature");
-const weather_status = document.getElementById("weather-status");
-const book_search = document.getElementById("book-search");
-const search_book = document.querySelector(".search-book");
-const book_results = document.getElementById("book-results");
-const book_template = document.getElementById("book-template");
-const recommend_books = document.getElementById("recommend-books");
-
-// get elements for AI grammar feature
-const improve_grammar = document.getElementById("improve-grammar");
-const post_description = document.getElementById("post-description");
-
-// declaring global variables
-let selectedStudent = null;
-let appliedFilters = new URLSearchParams();
-let discussionCode = "";
-let signedInStudent = null;
-let registration_data;
-let feed_view = "following";
-
-// save the community names from dropdown
-const community_names = {};
-for (const option of post_community.options) {
-    community_names[option.value] = option.text;
-}
-
-///////////////////////////
-// Page Navigation section
-///////////////////////////
-function switch_page(page_id){
-
-    // show the page name in the URL
-    window.location.hash = page_id;
-
-    // hide all the pages
-    for (const page of pages) {
-        page.hidden = page.id !== page_id;
-    }
-
-    // display the selected tab effect
-    for (const button of navbar_buttons) {
-        button.classList.toggle("active", button.dataset.page === page_id);
-    }
-
-    // display content based on selected page
-    if (page_id === 'feed') {
-        active_community = null; 
-        load_communities();
-    }
-    else if (page_id === 'community-section') {
-        show_community_info();
-        load_posts('discussion');
-    }
-    
-    else if (page_id === "create-post") {
-        load_posts();
-    }
-
-    else if (page_id === "program") {
-        search_users();
-    }
-
-    else if (page_id === "campus-resources") {
-        load_weather();
-    }
-    
-}
-
-// switch the pages when the button is clicked
-for (const button of navbar_buttons) {
-
-    button.onclick = function () {
-        switch_page(button.dataset.page);
-    };
-}
-
-// show the classmates and communities page
-document.getElementById("find-classmates").onclick = function () {
-    switch_page("program");
-};
-
-///////////////////////////////////
-// SignUp page Logic
-////////////////////////////////////
-
-// login and signup switching logic
-signup_button.onclick = function () {
-    form_checkbox.checked = false;
-};
-
-login_button.onclick = function () {
-    form_checkbox.checked = true;
-};
-
-//////////////////////////////
-//  Community Posting logic
-/////////////////////////////
-
-// open and create a post 
-create_post_button.onclick = function () {
-    postFeedback.textContent = "";
-    discussionCode = "";
-    post_community.disabled = false;
-    post_community.value = feed_community.value;
-    post_popup.hidden = false;
-};
-
-// close the post
-cancel_post_button.onclick = function () {
-    post_popup.hidden = true;
-    post_community.disabled = false;
-    discussionCode = "";
-};
-
-
-// showing posts from students user follow
-following_posts_tab.onclick = function () {
-
-    feed_view = "following";
-    following_posts_tab.classList.add("active");
-    your_posts_tab.classList.remove("active");
-
-    load_posts();
-};
-
-// showing posts created by the logged in student
-your_posts_tab.onclick = function () {
-
-    feed_view = "your-posts";
-    your_posts_tab.classList.add("active");
-    following_posts_tab.classList.remove("active");
-
-    load_posts();
-};
-
-///////////////////////////////////
-//  Save and load Community Info
-///////////////////////////////////
-
+// information kept while the page is open
+let signed_in_student = null;
 let communities = [];
 let active_community = null;
 let joined_only = false;
+let feed_view = "following";
+let editing_post = null;
+let reload_posts = null;
 
+// number of posts the server sends at a time
+const PAGE_SIZE = 20;
 
-// function to get the communities from server
-async function load_communities() {
-
-    // sending request to server
-    const response = await fetch("/M01041173/communities");
-
-    if (!response.ok) {
-        community_status.textContent = "Could not load communities.";
-        return;
-    }
-
-    communities = await response.json();
-
-    // loop throught the communities
-    for (const item of communities) {
-
-        // finding the matching communities
-        const card = community_grid.querySelector('[data-code="' + item.code + '"]');
-
-        if (!card) {
-            continue;
-        }
-
-        // store the community info
-        item.card = card;
-        item.name = card.querySelector("h3").textContent;
-        item.description = card.querySelector("p").textContent;
-        item.category = card.querySelector(".community-category").textContent;
-        item.bannerImage = card.querySelector("img").src;
-
-        // display the member count
-        card.querySelector(".member-count").textContent = item.memberCount;
-
-        // update join or leave button
-        const button = card.querySelector(".join-community");
-        join_leave_community(button, item);
-
-        card.querySelector(".view-community").onclick = function () {
-            active_community = item;
-            switch_page("community-section");
-        };
-
-        // updating community info after joining or leaving
-        if (active_community) {
-            if (active_community.code === item.code) {
-                active_community = item;
-                show_community_info();
-            }
-        }
-    }
-
-    // show the communities based on filter
-    display_communities();
+// community names from the dropdown
+const community_names = {};
+for (const option of get("post-community").options) {
+    community_names[option.value] = option.text;
 }
 
+// send a request to the server and return its answer
+async function api(path, method = "GET", data) {
 
-// Display communities based on filter
-function display_communities() {
+    const options = { method };
 
-    // get the values
-    const search = community_search.value.toLowerCase().trim();
-    const category = category_filter.value;
-
-    // show the selected tab
-    joined_tab.classList.toggle("active", joined_only);
-    discover_tab.classList.toggle("active", !joined_only);
-
-    // loop over the communities
-    for (const item of communities) {
-
-        const card = item.card;
-
-        if (!card) {
-            continue;
-        }
-
-        // showing the joined or available communities
-        card.hidden = item.joined !== joined_only;
-
-        // searching community by name and description
-        const text = item.name + " " + item.description;
-
-        if (!text.toLowerCase().includes(search)) {
-            card.hidden = true;
-        }
-
-        // filter communities by category
-        if (category) {
-            if (item.category !== category) {
-                card.hidden = true;
-            }
-        }
+    if (data instanceof FormData) {
+        options.body = data;
     }
-}
-
-// function to join or leave a community
-function join_leave_community(button, item) {
-
-    // update community membership status
-    button.classList.toggle("joined", item.joined);
-
-    let request_method = "POST";
-
-    if (item.joined) {
-        request_method = "DELETE";
-    }
-
-    // join or leave community button
-    button.onclick = async function () {
-
-        // create the url and send to the server
-        const url = "/M01041173/communities/" + item.code + "/members";
-        const response = await fetch(url, {method: request_method}); 
-
-        // reload after successful update
-        if (response.ok) {
-            await load_communities();
-        }
-        else {
-            community_status.textContent = "Could not update membership.";
-        }
-    };
-}
-
-function show_community_info() {
-
-    // display community name and banner
-    community_title.textContent = active_community.name;
-    community_image.src = active_community.bannerImage;
-    community_image.alt = active_community.name;
-
-    // display community category and count
-    community_category.textContent = active_community.category;
-    community_members.textContent = active_community.memberCount;
-
-    // update the button based on its status
-    join_leave_community(join_or_leave_button, active_community);
-}
-
-//////////////////////
-// community filters
-//////////////////////
-
-// search and filter the  communities
-community_search.oninput = display_communities;
-category_filter.onchange = display_communities;
-
-// prevent page refresh
-community_form.onsubmit = function (event) {
-    event.preventDefault();
-};
-
-// reset the community filters
-community_form.onreset = function () {
-    community_search.value = "";
-    category_filter.value = "";
-    display_communities();
-};
-
-// display the joined communities
-joined_tab.onclick = function () {
-    joined_only = true;
-    display_communities();
-};
-
-// show available communites
-discover_tab.onclick = function () {
-    joined_only = false;
-    display_communities();
-};
-
-/////////////////////////
-// community discussion
-/////////////////////////
-
-
-// open and create discussion form
-discussion_button.onclick = function () {
-
-
-    discussionCode = active_community.code;
-    post_community.value = discussionCode;
-    post_community.disabled = true;
-
-    postFeedback.textContent = "";
-    post_popup.hidden = false;
-};
-
-// filter posts based on community
-feed_community.onchange = function () {
-    load_posts();
-};
-
-// searching the posts
-post_search.oninput = function () {
-    load_posts();
-};
-
-// show the post content
-function create_post_card(post, view) {
-
-    // get the post card from html
-    const card = cardLayout.cloneNode(true);
-    const author = post.author;
-
-    // display the author information
-    if (author) {
-        card.querySelector(".author-name").textContent = author.name;
-        card.querySelector(".author-handle").textContent = author.username;
-
-        if (author.profile_image) {
-            card.querySelector(".author-photo").src = author.profile_image;
-        }
-    }
-
-    // show the post date and time
-    const date = new Date(post.createdAt);
-    card.querySelector("time").dateTime = date.toISOString();
-    card.querySelector("time").textContent = date.toLocaleString("en-GB");
-
-    // show the post details
-    card.querySelector(".post-community-option").textContent = community_names[post.community];
-    card.querySelector(".post-question").textContent = post.question;
-    card.querySelector(".post-description").textContent = post.description;
-
-    // show an image or video
-    if (post.media) {
-        display_media(card, post.media);
-    }
-
-    // show likes and comments
-    like_post(card, post, view);
-    display_comments(card, post);
-    add_comment(card, post, view);
-
-    return card;
-}
-// show the uploaded photos and videos
-function display_media(card, media) {
-
-    const file = card.querySelector(".post-" + media.kind);
-    file.src = media.url;
-    file.hidden = false;
-}
-
-/////////////////////////////////
-//  follow request notifications
-////////////////////////////////
-async function load_requests() {
-
-    // get the follow requests 
-    const response = await fetch("/M01041173/requests");
-
-    if (!response.ok) {
-        return;
-    }
-
-    const requests = await response.json();
-
-    // clear out the previous requests
-    request_list.replaceChildren();
-    no_requests.hidden = requests.length > 0; // hide message
-
-    // display each follow request
-    for (const student of requests) {
-
-        // get the card from html
-        const card = request_template.content.cloneNode(true);
-        card.querySelector(".request-name").textContent = student.name;
-
-        // accept the follow request
-        card.querySelector(".accept-request").onclick = async function () {
-
-            // sending accept request to the server 
-            const url = "/M01041173/requests/" + student._id;
-            const result = await fetch(url, {method: "POST"});
-
-            // reloading the request after update
-            if (result.ok) {
-                load_requests();
-            }
-        };
-
-        // show request in the card
-        request_list.appendChild(card);
-    }
-}
-
-// open the notification bell
-notifications.ontoggle = function () {
-    if (notifications.open) {
-        load_requests();
-    }
-};
-
-// Like or unlike a post function
-function like_post(card, post, view) {
-
-    const button = card.querySelector(".like-post");
-
-    // show the number of likes
-    card.querySelector(".like-count").textContent = post.likeCount;
-
-    let request_method = "POST";
-
-    // check if student already liked the post
-    if (post.liked) {
-        button.classList.add("liked");
-        request_method = "DELETE";
-    }
-
-    // send the like or unlike request
-    button.onclick = function () {
-
-        const url = "/M01041173/contents/" + post._id + "/likes";
-        update_post(card, view, url, request_method);
-    };
-}
-
-// display the post comments
-function display_comments(card, post) {
-
-    // get the cards from html
-    const comments = card.querySelector(".post-comments");
-    const list = card.querySelector(".comment-list");
-    const template = document.getElementById("comment-template");
-
-    // show the number of comments
-    card.querySelector(".comment-count").textContent = post.comments.length;
-
-    // display or hide the comments
-    card.querySelector(".show-comments").onclick = function () {
-        comments.hidden = !comments.hidden;
-    };
-
-    // show each comment
-    for (const comment of post.comments) {
-
-        const item = template.content.cloneNode(true);
-        item.querySelector(".comment-name").textContent = comment.name;
-        item.querySelector(".comment-text").textContent = comment.text;
-        list.appendChild(item);
-    }
-}
-
-// function to add a comment
-function add_comment(card, post, view) {
-
-    const form = card.querySelector(".comment-form");
-
-    form.onsubmit = function (event) {
-
-        event.preventDefault();
-
-        // get the comment text
-        const text = form.querySelector("input").value.trim();
-
-        if (!text) {
-            return;
-        }
-
-        // send the comment text
-        const url = "/M01041173/contents/" + post._id + "/comments";
-
-        update_post(card, view, url, "POST", {text});
-    };
-}
-
-// update the post and send it
-async function update_post(card, view, url, method, data) {
-
-    const options = {method: method};
-
-    // add the comment if given
-    if (data) {
-        options.headers = {"Content-Type": "application/json"};
+    else if (data) {
+        options.headers = { "Content-Type": "application/json" };
         options.body = JSON.stringify(data);
     }
 
-    // sending request to server
-    const response = await fetch(url, options);
-
-    if (!response.ok) {
-        card.querySelector(".post-error").textContent = "Could not update post.";
-        return;
+    let response;
+    try {
+        response = await fetch("/M01041173" + path, options);
+    } catch {
+        throw new Error("Could not reach the server. Check your connection and try again.");
     }
 
-    // refresh posts
-    load_posts(view);
-}
-
-
-// Filter the posts based on the selected page
-function post_filters(view) {
-
-    const filters = new URLSearchParams();
-    filters.set("view", view);
-
-    // retriving posts created by the logged in student
-    if (view === "your-posts") {
-        filters.set("view", "mine");
-    }
-
-    // display posts for selected classmate
-    if (view === "student") {
-        filters.set("studentId", selectedStudent);
-    }
-
-    // display posts for community discussions
-    if (view === "discussion") {
-        filters.set("view", "following");
-        filters.set("community", active_community.code);
-    }
-
-    // filter following posts by community
-    if (["following", "your-posts"].includes(view)) {
-        if (feed_community.value !== "all") {
-            filters.set("community", feed_community.value);
-        }
-    
-
-    // search a post 
-    if (post_search.value.trim()) {
-            filters.set("q", post_search.value.trim());
-        }
-    }
-
-    return filters;
-}
-
-// get the posts and display them
-async function load_posts(view) {
-
-    if (!view) {
-        view = feed_view;
-    }
-
-    let list = published_posts;
-
-    // choose where to display the posts
-    if (["mine", "student"].includes(view)) {
-        list = myPosts;
-    }
-
-    else if (view === "discussion") {
-        list = discussion_posts;
-    }
-
-    // get the posts 
-    let url = "/M01041173/contents?";
-
-    if (view === "following") {
-
-        if (post_search.value.trim() === "") {
-            url = "/M01041173/feed?";
-        }
-    }
-
-
-    const response = await fetch(url + post_filters(view));
-
-    if (!response.ok) {
-        list.textContent = "Error! could not load posts.";
-        return;
-    }
-
-    const posts = await response.json();
-
-    // Clear previous posts
-    list.replaceChildren();
-
-    // show no posts message
-    if (list === myPosts) {
-        noPosts.hidden = posts.length > 0;
-    }
-
-    // display message if there no posts of logged in user
-    if (view === "your-posts") {
-        if (posts.length === 0) {
-            list.textContent = "No posts found.";
-        }
-    }
-
-    // display the posts
-    for (const post of posts) {
-        const card = create_post_card(post, view);
-        list.appendChild(card);
-    }
-}
-
-
-////////////////////////////////
-// Uploading image functions
-////////////////////////////////
-
-// show preview of registration picture
-registration_photo.onchange = function () {
-
-    const photo = registration_photo.files[0]; // get pic
-
-    if (photo) {
-        const image = URL.createObjectURL(photo);
-
-        // display the picture
-        document.getElementById("profile-pic").src = image;
-        document.getElementById("user-pic").src = image;
-
-        // display the image and hide the plus icon
-        document.getElementById("profile-pic").classList.add("visible");
-        document.getElementById("plus-icon").hidden = true;
-    }
-};
-
-
-// show preview of post picture and video
-media_input_button.onchange = function () {
-
-    // get the attached media
-    const file = media_input_button.files[0];
-    const preview = document.getElementById("post-preview");
-    const video = document.getElementById("video-preview");
-
-    preview.hidden = true;
-    video.hidden = true;
-    video.pause();
-
-    // show the attached media
-    if (file) {
-
-        if (file.type.startsWith("image/")) {
-            preview.src = URL.createObjectURL(file);
-            preview.hidden = false;
-        }
-
-        else if (file.type.startsWith("video/")) {
-            video.src = URL.createObjectURL(file);
-            video.hidden = false;
-        }
-    }
-};
-
-// show error if profile pic is not attached
-registration_photo.oninvalid = function () {
-    document.getElementById("profile-pic-error").textContent =
-        "Please upload a profile picture.";
-};
-
-// hide preview of media when post form resets
-post_form.onreset = function () {
-
-    document.getElementById("post-preview").hidden = true;
-
-    const video = document.getElementById("video-preview");
-    
-    video.pause();
-    video.hidden = true;
-    video.removeAttribute("src");
-};
-
-// upload the image or video
-async function uploadMedia(file, url) {
-
-    // add the file
-    const form_data = new FormData();
-    form_data.append('media', file);
-
-    // send the file to server
-    const response = await fetch(url, {
-        method: 'POST',
-        body: form_data
-    });
-
-    // checking the size of file
     if (response.status === 413) {
-        throw new Error("Error file size should be under 20 MB.");
+        throw new Error("Choose a file smaller than 20 MB.");
     }
 
-    // getting server response
-    const result = await response.json();
+    const result = await response.json().catch(() => ({}));
 
-    // looking for errors
     if (!response.ok) {
-        throw new Error(result.error);
+        // the session has ended, so go back to the login page
+        if (response.status === 401 && signed_in_student) {
+            show_login();
+            show_toast("Your session has ended. Log in again.");
+        }
+        throw new Error(result.error || "Something went wrong. Please try again.");
     }
-    return result.url;
+    return result;
 }
 
-////////////////////////////////////////////////
-//   Create a post or a community discussion
-////////////////////////////////////////////////
-post_form.onsubmit = async function (event) {
+// show a short message at the bottom of the page
+let toast_timer;
+function show_toast(message) {
+    const toast = get("toast");
+    toast.textContent = message;
+    toast.hidden = false;
+    clearTimeout(toast_timer);
+    toast_timer = setTimeout(() => toast.hidden = true, 4000);
+}
 
-    event.preventDefault();
+// run an action once, and show any error in the form or as a message
+async function run(button, action, form) {
 
-    // getting the post information
-    const post = {
-        community: post_community.value,
-        question: document.getElementById("post-question").value,
-        description: post_description.value
-    };
-
-    // clear out old messages
-    postFeedback.textContent = "";
+    const error_text = form?.querySelector(".form-error");
+    if (error_text) error_text.textContent = "";
+    button.disabled = true;
 
     try {
-
-        // Upload an image or a video
-        const file = media_input_button.files[0];
-
-        if (file) {
-            post.mediaUrl = await uploadMedia(file, "/M01041173/upload");
-        }
-
-        // send the post to the server
-        const response = await fetch("/M01041173/contents", {
-            method: "POST",
-            headers: {"Content-Type": "application/json"},
-            body: JSON.stringify(post)
-        });
-
-        // display an error message
-        if (!response.ok) {
-            const result = await response.json();
-            postFeedback.textContent = result.error;
-            return;
-        }
-
-        // clear the form and close popup
-        post_form.reset();
-        post_popup.hidden = true;
-        post_community.disabled = false;
-
-        // show the post created notification
-        const publish_status = document.getElementById("publish-post-status");
-        publish_status.hidden = false;
-
-        // hide the notification
-        setTimeout(function () {publish_status.hidden = true;}, 3000);
-
-        // refresh the posts after publishing it
-        if (discussionCode) {
-            discussionCode = "";
-            load_posts("discussion");
-        }
-        else {
-            your_posts_tab.click();
-        }
-
+        await action();
     } catch (error) {
-        postFeedback.textContent = error.message;
+        if (error_text) error_text.textContent = error.message;
+        else show_toast(error.message);
+    } finally {
+        button.disabled = false;
     }
-};
+}
 
-// go back to registration form
-backToRegistration.onclick = function () {
-
-    registration_data = null;
-    profileFeedback.textContent = "";
-
-    form_checkbox.checked = false;
-    display_page("login");
-};
-
-// retrieve the registration information
-registerForm.onsubmit = async function (event) {
-
-    event.preventDefault();
-
-    // regex for registration validations 
-    const name_regex = /^[a-zA-Z\s'-]+$/;
-    const username_regex = /^[a-zA-Z0-9_]{3,10}$/;
-    const email_regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    const password_regex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9]).{6,}$/;
-    const phone_regex = /^\+9715\d{8}$/;
-
-    for (const error of registerForm.querySelectorAll(".error-message")) {
-        error.textContent = "";
-    }
-
-    registerFeedback.textContent = "";
-
-    // get the passwords
-    const password = document.getElementById("password").value;
-    const confirmPassword = document.getElementById("confirm-password").value;
-
-    //  ensure both passwords match
-    if (password !== confirmPassword) {
-        registerFeedback.textContent = "Invalid! passwords do not match.";
-        return;
-    }
-
-    // store the registration info temporarily
-    registration_data = {
-        name: document.getElementById("fullname").value.trim(),
-        username: document.getElementById("register-username").value.trim(),
-        email: document.getElementById("email").value.trim().toLowerCase(),
-        password: password,
-        dob: document.getElementById("user_dob").value,
-        phone: document.getElementById("phone-number").value.replace(/\s/g, "")
+// wait until the user stops typing before searching
+function debounce(action) {
+    let timer;
+    return () => {
+        clearTimeout(timer);
+        timer = setTimeout(action, 300);
     };
+}
 
-    // check the date of birth
-    const dob = registration_data.dob;
-    const current_year = new Date().getFullYear();
-    const birth_year = Number(dob.slice(0, 4));
+function empty_message(text) {
+    const message = document.createElement("p");
+    message.className = "empty";
+    message.textContent = text;
+    return message;
+}
 
-    // Check user full name
-    if (name_regex.test(registration_data.name) === false) {
-        document.getElementById("user-name-error").textContent = "Please enter your fullname";
-        return;
+// highlight the selected button in a group of tabs
+function select_tab(tabs, selected) {
+    for (const button of tabs.querySelectorAll("button")) {
+        button.setAttribute("aria-pressed", button === selected);
     }
+}
 
-    // check username
-    if (username_regex.test(registration_data.username) === false) {
-        document.getElementById("username-error").textContent = "Please enter a username";
-        return;
-    }
-
-    // check email
-    if (email_regex.test(registration_data.email) === false) {
-        document.getElementById("email-error").textContent = "Please enter your email";
-        return;
-    }
-
-    // validate user's password with regex
-    if (!password_regex.test(registration_data.password)) {
-        document.getElementById("password-error").textContent = "Password must be 6+ characters with uppercase, lowercase & a number";
-        return;
-    }
-
-    // Check phone number
-    if (!phone_regex.test(registration_data.phone)) {
-        document.getElementById("number-error").textContent = "Invalid UAE number. E.g., +971523080212";
-        return;
-    }
-
-    // Date of birth validations
-    if (dob === "") {
-        document.getElementById("dob-error").textContent = "Please enter your date of birth.";
-        return;
-    }
-
-    if (birth_year >= current_year) {
-        document.getElementById("dob-error").textContent = "Please enter a date from a previous year.";
-        return;
-    }
-
-    // start the registration session
-    const response = await fetch("/M01041173/register-session", {method: "POST"});
-
-    if (!response.ok) {
-        registerFeedback.textContent = "Error! unable to start registration.";
-        return;
-    }
-
-    display_page("profile");
-};
-
-//////////////////////////////////
-// Send Login details to server
-//////////////////////////////////
-document.getElementById("login-form").onsubmit = async function (event) {
-
-    event.preventDefault();
-
-    // get the login details
-    const data = {
-        email: document.getElementById("loginEmail").value,
-        password: document.getElementById("login-password").value
-    };
-
-    // sending the login details to server
-    const response = await fetch("/M01041173/login", {
-        method: "POST",
-        headers: {"Content-Type": "application/json"},
-        body: JSON.stringify(data)
+function confirm_delete(question) {
+    const popup = get("confirm-popup");
+    get("confirm-text").textContent = question;
+    popup.returnValue = "no";
+    popup.showModal();
+    return new Promise(resolve => {
+        popup.onclose = () => resolve(popup.returnValue === "yes");
     });
-
-    const result = await response.json();
-
-    // checking the login status
-    if (result.login) {
-        display_page("home");
-    }
-    
-    else {
-        document.getElementById("loginFeedback").textContent = result.error;
-    }
-};
-
-
-// Display the pages depending on login status
-function display_page(page) {
-
-    home_view.hidden = page !== "home";
-    login_register_page.hidden = page !== "login";
-    profile_setup_page.hidden = page !== "profile";
-
-    // redirect homepage after login
-    if (page === "home") {
-        switch_page("home");
-        load_user_profile();
-    }
 }
-/////////////////////////////////////////
-// Check if student is already in session
-/////////////////////////////////////////
-async function checkLogin() {
 
-    const response = await fetch("/M01041173/login");
-    const result = await response.json();
+/////////////////////////////////////////////////
+// Page navigation
+/////////////////////////////////////////////////
 
-    if (profile_setup_page.hidden) {
+// the address decides the page, for example #feed or #student/<id>
+async function open_page() {
 
-        if (result.login) {
-            display_page("home");
-        }
-        else {
-            display_page("login");
-        }
+    if (!signed_in_student) return;
+
+    const [name, value] = location.hash.slice(1).split("/");
+    const page_id = name === "profile" ? "student" : name;
+    const page = [...pages].find(page => page.id === page_id) || get("home");
+
+    for (const item of pages) {
+        item.hidden = item !== page;
+    }
+
+    // highlight the matching link
+    const section = { community: "communities", student: "classmates" }[name] || page.id;
+    for (const link of document.querySelectorAll(".nav-links a")) {
+        if (link.hash === "#" + section && name !== "profile") link.setAttribute("aria-current", "page");
+        else link.removeAttribute("aria-current");
+    }
+
+    close_menus();
+    window.scrollTo(0, 0);
+
+    try {
+        if (page.id === "home") await load_suggestions();
+        if (page.id === "feed") await load_feed();
+        if (page.id === "communities") await load_communities();
+        if (page.id === "community") await open_community(value);
+        if (page.id === "classmates") await search_users();
+        if (page.id === "student") await open_student(name === "profile" ? signed_in_student._id : value);
+        if (page.id === "resources") await load_weather();
+        if (page.id === "settings") fill_settings();
+    } catch (error) {
+        show_toast(error.message);
     }
 }
 
-////////////////////
-// Logout the user
-////////////////////
-document.getElementById("logout-button").onclick = async function () {
+window.addEventListener("hashchange", () => {
+    // the skip link also changes the hash
+    if (location.hash !== "#main") open_page();
+});
 
-    const response = await fetch("/M01041173/login", {method: "DELETE"});
-
-    if (!response.ok) {
-        return;
-    }
-
-    // clear the student information
-    signedInStudent = null;
-    profileDropdown.hidden = true;
-
-    // clear the notifications
-    notifications.open = false;
-    request_list.replaceChildren();
-
-    // reset the post form
-    post_popup.hidden = true;
-    post_form.reset();
-
-    // redirect back to login page
-    document.getElementById("login-form").reset();
-    form_checkbox.checked = true;
-    display_page("login");
+document.querySelector(".skip-link").onclick = event => {
+    event.preventDefault();
+    const main = home_view.hidden ? auth_page : get("main");
+    main.tabIndex = -1;
+    main.focus();
 };
 
-///////////////////////////////
-// Display student profile
-///////////////////////////////
-function showStudentProfile(student) {
+// close the header menus when clicking elsewhere or pressing Escape
+const menus = document.querySelectorAll(".menu");
 
-        // display the info
-        document.getElementById("stu-profile-pic").src = student.photo;
-        document.getElementById("stu-profile-name").textContent = student.name;
-        document.getElementById("stu-profile-programme").textContent = student.programme;
-        document.getElementById("stu-profile-year-campus").textContent = student.yearCampus;
-        document.getElementById("student-bio").textContent = student.bio;
-        document.getElementById("student-interests").textContent = student.interests;
-
-        switch_page("student-profile");
+function close_menus(except) {
+    for (const menu of menus) {
+        if (menu !== except) menu.open = false;
     }
+}
 
+document.addEventListener("click", event => close_menus(event.target.closest(".menu")));
+document.addEventListener("keydown", event => {
+    if (event.key === "Escape") close_menus();
+});
 
-// get students info for profile and classmates
-function studentDetails(user) {
+// light and dark theme
+for (const button of document.querySelectorAll(".theme-button")) {
+    button.onclick = () => {
+        const root = document.documentElement;
+        root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+        localStorage.setItem("fl1nk-theme", root.dataset.theme);
+    };
+}
 
-    const profile = user.profile;
+/////////////////////////////////////////////////
+// Login and registration
+/////////////////////////////////////////////////
 
+const login_form = get("login-form");
+const register_form = get("register-form");
+const register_steps = [get("register-step-1"), get("register-step-2")];
+
+// the same profile questions are used for registration and settings
+for (const place of document.querySelectorAll(".profile-fields")) {
+    place.append(get("profile-fields-template").content.cloneNode(true));
+}
+
+function read_profile(form) {
+    const fields = new FormData(form);
     return {
-        id: user._id,
-        following: user.following,
-        requested: user.requested,
-        name: user.name,
-        username: user.username,
-        photo: user.profile_image,
-        programme: profile.programme,
-        yearCampus: profile.year + " - " + profile.campus,
-        bio: profile.about,
-        interests: profile.interests
-    };
-}
-
-//////////////////////////////////////
-// Get the logged in student's info
-//////////////////////////////////////
-async function load_user_profile() {
-
-    // get profile information
-    const response = await fetch("/M01041173/profile");
-    const user = await response.json();
-
-    if (home_view.hidden) {
-        return;
-    }
-
-    if (!response.ok) {
-        return;
-    }
-
-    // store student info
-    signedInStudent = studentDetails(user);
-
-
-    // display username and profile pic
-    document.getElementById("profile-username").textContent = signedInStudent.username;
-    document.getElementById("user-picture").src = signedInStudent.photo;
-    document.getElementById("logged-in-user").hidden = false;
-}
-
-// open or close the profile dropdown
-profileButton.onclick = function () {
-    profileDropdown.hidden = !profileDropdown.hidden;
-};
-
-/////////////////////////////////////
-// Display logged in user profile
-/////////////////////////////////////
-view_your_profile.onclick = function () {
-
-    if (!signedInStudent) {
-        return;
-    }
-
-    // Close profile dropdown and hide follow button
-    profileDropdown.hidden = true;
-    followProfile.hidden = true;
-
-    // redirect back to homepage
-    selectedStudent = null;
-
-    // display the profile info
-    showStudentProfile(signedInStudent);
-
-    // display their posts
-    myPosts.replaceChildren();
-    noPosts.hidden = true;
-    load_posts("mine");
-};
-
-///////////////////////////////////////////
-// Filter the students from sidebar
-///////////////////////////////////////////
-studentFilters.onsubmit = function (event) {
-
-    event.preventDefault();
-
-    const fields = new FormData(studentFilters);
-    appliedFilters = new URLSearchParams(fields);
-
-    search_users();
-};
-
-// reset the student filters
-studentFilters.onreset = function () {
-
-    studentSearch.value = "";
-    appliedFilters = new URLSearchParams();
-    search_users();
-};
-
-studentSearch.oninput = search_users;
-
-// search and filter the classmates
-async function search_users() {
-
-    // search and get matching results
-    appliedFilters.set("q", studentSearch.value.trim());
-    const response = await fetch("/M01041173/users?" + appliedFilters);
-
-    if (!response.ok) {
-        studentCount.textContent = "Could not load classmates.";
-        return;
-    }
-
-    const students = await response.json();
-
-    // clear previous results and show the student count
-    classmateList.replaceChildren();
-    studentCount.textContent = students.length + " students found";
-
-    // display student cards
-    for (const user of students) {
-        display_student(user);
-    }
-}
-
-/////////////////////////////////
-// Display student information
-/////////////////////////////////   
-function display_student(user) {
-
-    const student = studentDetails(user);
-
-    // get the student card from html
-    const card = studentTemplate.content.cloneNode(true);
-
-    // display the student details
-    card.querySelector("img").src = student.photo;
-    card.querySelector("h3").textContent = student.name;
-    card.querySelector(".student-handle").textContent = student.username;
-    card.querySelector(".student-course").textContent = student.programme;
-    card.querySelector(".student-location").textContent = student.yearCampus;
-    card.querySelector(".stu-bio").textContent = student.bio;
-    card.querySelector(".hobbies").textContent = student.interests.join(", ");
-
-    // view student's profile
-    card.querySelector(".view-student-profile").onclick = function () {
-        open_student_profile(student.id);
-    };
-
-    // Follow or unfollow  a student
-    const button = card.querySelector(".follow-student");
-    follow_profile_button(button, student, studentCount);
-
-    // adding student card to the page
-    classmateList.appendChild(card);
-}
-
-////////////////////////////////////
-// Follow or unfollow a user
-////////////////////////////////////
-function follow_profile_button(button, student, feedback) {
-
-    button.classList.toggle("following", student.following);
-    button.classList.toggle("requested", student.requested);
-
-    button.onclick = async function () {
-
-        const url = "/M01041173/follow/" + student.id;
-        let method = "POST";
-
-        // check if student followed or request already
-        if (student.following || student.requested) {
-            method = "DELETE";
-        }
-
-        const response = await fetch(url, {method: method});
-
-        // Update following status
-        if (response.ok) {
-
-            student.following = false;
-            student.requested = method === "POST";
-
-            button.classList.toggle("following", student.following);
-            button.classList.toggle("requested", student.requested);
-        }
-        else {
-            feedback.hidden = false;
-            feedback.textContent = "Could not update request.";
-        }
-    };
-}
-
-/////////////////////////////////////////
-// Display the selected user's profile
-/////////////////////////////////////
-async function open_student_profile(id) {
-
-    // getting the student's information
-    const response = await fetch("/M01041173/users/" + id);
-
-    if (!response.ok) {
-        studentCount.textContent = "Error! unable to open this profile.";
-        return;
-    }
-
-    const user = await response.json();
-    const student = studentDetails(user);
-
-    // Store selected student
-    selectedStudent = id;
-
-    // displaying the follow button
-    followProfile.hidden = false;
-    follow_profile_button(followProfile, student, profile_status);
-
-    // display the profile and posts
-    showStudentProfile(student);
-    myPosts.replaceChildren();
-    noPosts.hidden = true;
-    load_posts("student");
-}
-
-////////////////////////////////
-// Setup the user profile
-////////////////////////////////
-profile_form.onsubmit = function (event) {
-
-    event.preventDefault();
-    const fields = new FormData(profile_form);
-
-    // adding the profile information to registration data
-    registration_data.profile = {
         programme: fields.get("programme"),
         year: fields.get("year"),
         campus: fields.get("campus"),
-        interests: fields.getAll("hobbies"),
+        interests: fields.getAll("interests"),
         about: fields.get("about")
     };
-
-    register_user();
-};
-
-////////////////////
-// Register user
-////////////////////
-async function register_user() {
-
-    // pluoad profile picture
-    const photo = registration_photo.files[0];
-
-    if (photo) {
-        try {
-            registration_data.profileImageUrl = await uploadMedia(
-                photo, "/M01041173/profile-upload"
-            );
-        }
-        catch (error) {
-            profileFeedback.textContent = error.message;
-            return;
-        }
-    }
-
-    // send the user details to the server
-    const response = await fetch("/M01041173/users", {
-        method: "POST",
-        headers: {"Content-Type": "application/json"},
-        body: JSON.stringify(registration_data)
-    });
- 
-
-    // show the error message
-    if (!response.ok) {
-        const result = await response.json();
-        profileFeedback.textContent = result.error;
-        return;
-    }
-
-    // remove the registration data
-    registerForm.reset();
-    document.getElementById("profile-pic").classList.remove("visible");
-    document.getElementById("plus-icon").hidden = false;
-    profile_form.reset();
-    registration_data = null;
-
-    // display the login page
-    form_checkbox.checked = true;
-    display_page("login");
 }
 
+// hidden steps are disabled so the browser does not validate them
+function show_step(index) {
+    register_steps.forEach((step, i) => {
+        step.hidden = i !== index;
+        for (const field of step.querySelectorAll("input, select, textarea")) {
+            field.disabled = i !== index;
+        }
+    });
+}
+show_step(0);
 
-////////////////////////////////
-// Campus resources - weather 
-////////////////////////////////
-
-// display dubai weather
-async function load_weather() {
-
-    const response = await fetch("/M01041173/weather");
-    const weather = await response.json();
-
-    // show the temperature
-    weather_temperature.textContent = weather.temperature + "°C";
-
-    // show the weather condition
-    const weather_condition = weather.code;
-
-    if (weather_condition === 0) {
-        weather_status.textContent = "Clear sky";
-    }
-    else if (weather_condition <= 3) {
-        weather_status.textContent = "Cloudy";
-    }
-    else if (weather_condition <= 48) {
-        weather_status.textContent = "Foggy";
-    }
-    else if (weather_condition <= 67) {
-        weather_status.textContent = "Rainy";
-    }
-    else if (weather_condition <= 77) {
-        weather_status.textContent = "Snow";
-    }
-    else if (weather_condition <= 82) {
-        weather_status.textContent = "Rain showers";
-    }
-    else if (weather_condition <= 86) {
-        weather_status.textContent = "Snow showers";
-    }
-    else {
-        weather_status.textContent = "Thunderstorm";
-    }
+function show_form(id) {
+    login_form.hidden = id !== "login-form";
+    register_form.hidden = id !== "register-form";
+    select_tab(get("auth-tabs"), document.querySelector(`[data-form="${id}"]`));
 }
 
-// search study books in campus resources
-search_book.onclick = async function () {
+for (const button of document.querySelectorAll("[data-form]")) {
+    button.onclick = () => show_form(button.dataset.form);
+}
 
-    const topic = book_search.value.trim();
-
-    if (!topic) return;
-
-    // get books from server
-    const response = await fetch("/M01041173/books?q=" + encodeURIComponent(topic));
-    const books = await response.json();
-
-    // remove any previous results
-    book_results.replaceChildren();
-
-    // display the book content
-    for (const book of books) {
-
-        const card = book_template.content.cloneNode(true);
-        card.querySelector(".book-title").textContent = book.title;
-        card.querySelector(".book-author").textContent = book.author_name;
-        book_results.appendChild(card);
-    }
-};
-
-////////////////////////////////
-// AI Integration
-////////////////////////////////
-
-// improve post grammar
-improve_grammar.onclick = async function () {
-
-    const description = post_description.value.trim();
-
-    if (!description) {
-        postFeedback.textContent = "Please enter a description.";
-        return;
-    }
-
-    // sending description to the server
-    const response = await fetch("/M01041173/grammar", {
-        method: "POST",
-        headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({description: description})
-    });
-
-    if (!response.ok) {
-        postFeedback.textContent = "Could not improve grammar.";
-        return;
-    }
-
-    const result = await response.json();
-
-    // show the updated description
-    post_description.value = result.grammar;
-    postFeedback.textContent = "";
-};
-
-// recommend books to the user via AI
-recommend_books.onclick = async function () {
-
-    const response = await fetch("/M01041173/recommend-books");
-
-    if (!response.ok) {
-        book_results.textContent = "Could not recommend books.";
-        return;
-    }
-
-    const result = await response.json();
-
-    // reusing the existing book search
-    book_search.value = result.topic;
-    search_book.click();
-};
-
-////////////////////////////////
-// show password function
-////////////////////////////////
-
-const eye_buttons = document.querySelectorAll(".eye-icon");
-
-// show or hide passwords
-for (const button of eye_buttons) {
-
-    button.onclick = function () {
-
-        const password = document.getElementById(button.dataset.password);
-
-        // show the password
-        if (password.type === "password") {
-            password.type = "text";
-            button.classList.add("visible");
-            button.setAttribute("aria-label", "Hide password");
-        }
-        else {
-            // hide the password
-            password.type = "password";
-            button.classList.remove("visible");
-            button.setAttribute("aria-label", "Show password");
-        }
+// show or hide a password
+for (const button of document.querySelectorAll(".eye-icon")) {
+    button.onclick = () => {
+        const field = button.previousElementSibling;
+        const show = field.type === "password";
+        field.type = show ? "text" : "password";
+        button.classList.toggle("visible", show);
+        button.setAttribute("aria-label", show ? "Hide password" : "Show password");
     };
 }
 
-// Check login status
-checkLogin();
+function show_login() {
+    signed_in_student = null;
+    communities = [];
+    close_menus();
+    for (const popup of document.querySelectorAll("dialog[open]")) popup.close();
+
+    // remove the previous student's information from the page
+    for (const id of ["feed-posts", "community-posts", "student-posts", "student-list", "suggested-students", "request-list"]) {
+        get(id).replaceChildren();
+    }
+    get("settings-form").reset();
+    get("password-form").reset();
+
+    login_form.reset();
+    show_form("login-form");
+    home_view.hidden = true;
+    auth_page.hidden = false;
+}
+
+async function show_home() {
+    signed_in_student = await api("/profile");
+    show_account();
+    auth_page.hidden = true;
+    home_view.hidden = false;
+    load_requests().catch(error => show_toast(error.message));
+    await open_page();
+}
+
+function show_account() {
+    get("profile-username").textContent = signed_in_student.username;
+    get("user-picture").src = signed_in_student.profile_image;
+}
+
+login_form.onsubmit = event => {
+    event.preventDefault();
+    run(event.submitter, async () => {
+        await api("/login", "POST", Object.fromEntries(new FormData(login_form)));
+        await show_home();
+    }, login_form);
+};
+
+get("logout-button").onclick = event => run(event.target, async () => {
+    await api("/login", "DELETE");
+    show_login();
+    history.replaceState(null, "", "#home");
+});
+
+// check the first step before showing the second
+function check_first_step() {
+
+    const { password, confirm, phone, dob } = register_form.elements;
+
+    confirm.setCustomValidity(password.value === confirm.value ? "" : "The passwords do not match.");
+    phone.setCustomValidity(/^\+9715\d{8}$/.test(phone.value.replace(/\s/g, "")) ? "" : "Enter a UAE mobile number, for example +971501234567.");
+
+    const youngest = new Date();
+    youngest.setFullYear(youngest.getFullYear() - 16);
+    dob.setCustomValidity(new Date(dob.value) > youngest ? "You must be at least 16 to register." : "");
+
+    if (register_form.reportValidity()) show_step(1);
+}
+
+get("register-next").onclick = check_first_step;
+get("register-back").onclick = () => show_step(0);
+
+const registration_photo = get("profile-image");
+registration_photo.onchange = () => {
+    const photo = registration_photo.files[0];
+    get("profile-pic").src = photo ? URL.createObjectURL(photo) : "images/default_pic.webp";
+};
+
+async function upload_media(file, path) {
+    const form_data = new FormData();
+    form_data.append("media", file);
+    return (await api(path, "POST", form_data)).url;
+}
+
+register_form.onsubmit = event => {
+    event.preventDefault();
+
+    // pressing Enter in the first step moves to the next one
+    if (register_steps[1].hidden) return check_first_step();
+
+    run(event.submitter, async () => {
+
+        const photo = registration_photo.files[0];
+        if (!photo) throw new Error("Please choose a profile picture.");
+
+        // fields in the first step are disabled, so read them directly
+        const data = { profile: read_profile(register_form) };
+        for (const name of ["name", "username", "email", "password", "dob", "phone"]) {
+            data[name] = register_form.elements[name].value;
+        }
+
+        await api("/register-session", "POST");
+        data.profileImageUrl = await upload_media(photo, "/profile-upload");
+        await api("/users", "POST", data);
+
+        register_form.reset();
+        registration_photo.onchange();
+        show_step(0);
+        show_form("login-form");
+        login_form.elements.email.value = data.email;
+        show_toast("Account created. Log in to continue.");
+    }, register_form);
+};
+
+/////////////////////////////////////////////////
+// Settings
+/////////////////////////////////////////////////
+
+const settings_form = get("settings-form");
+const password_form = get("password-form");
+
+function fill_settings() {
+    const fields = settings_form.elements;
+    const { profile } = signed_in_student;
+    fields.name.value = signed_in_student.name;
+    for (const name of ["programme", "year", "campus", "about"]) {
+        fields[name].value = profile[name] || "";
+    }
+    for (const box of fields.interests) {
+        box.checked = (profile.interests || []).includes(box.value);
+    }
+}
+
+settings_form.onsubmit = event => {
+    event.preventDefault();
+    run(event.submitter, async () => {
+        await api("/profile", "PUT", { name: settings_form.elements.name.value, profile: read_profile(settings_form) });
+        signed_in_student = await api("/profile");
+        show_account();
+        show_toast("Profile saved.");
+    });
+};
+
+password_form.onsubmit = event => {
+    event.preventDefault();
+    run(event.submitter, async () => {
+        const { current, password, confirm } = Object.fromEntries(new FormData(password_form));
+        if (password !== confirm) throw new Error("The new passwords do not match.");
+        await api("/password", "PUT", { current, password });
+        password_form.reset();
+        show_toast("Password changed.");
+    });
+};
+
+/////////////////////////////////////////////////
+// Follow requests
+/////////////////////////////////////////////////
+
+async function load_requests() {
+
+    const requests = await api("/requests");
+    const list = get("request-list");
+
+    list.replaceChildren();
+    get("no-requests").hidden = requests.length > 0;
+    get("request-count").hidden = requests.length === 0;
+    get("request-count").textContent = requests.length;
+
+    for (const student of requests) {
+
+        const card = document.createElement("div");
+        const name = document.createElement("a");
+        const buttons = document.createElement("div");
+
+        card.className = "request-card";
+        buttons.className = "button-row";
+        name.textContent = student.name;
+        name.href = "#student/" + student._id;
+
+        for (const [text, method] of [["Accept", "POST"], ["Decline", "DELETE"]]) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "button";
+            button.textContent = text;
+            button.onclick = () => run(button, async () => {
+                await api("/requests/" + student._id, method);
+                await load_requests();
+            });
+            buttons.append(button);
+        }
+
+        card.append(name, buttons);
+        list.append(card);
+    }
+}
+
+get("notifications").ontoggle = event => {
+    if (event.target.open) load_requests().catch(error => show_toast(error.message));
+};
+
+/////////////////////////////////////////////////
+// Communities
+/////////////////////////////////////////////////
+
+// add the member count and buttons to each community card
+for (const card of document.querySelectorAll(".community-item")) {
+
+    const bottom = document.createElement("div");
+    const count = document.createElement("span");
+    const view = document.createElement("a");
+    const join = document.createElement("button");
+
+    bottom.className = "community-bottom";
+    view.className = "button";
+    view.href = "#community/" + card.dataset.code;
+    view.textContent = "View";
+    join.className = "button join-community";
+    join.type = "button";
+    bottom.append(count, view, join);
+    card.append(bottom);
+}
+
+const member_text = count => count + (count === 1 ? " member" : " members");
+
+async function get_communities() {
+
+    const result = await api("/communities");
+    communities = [];
+
+    for (const item of result) {
+
+        // match the server's community to its card on the page
+        const card = document.querySelector(`.community-item[data-code="${CSS.escape(item.code)}"]`);
+        if (!card) continue;
+
+        communities.push({
+            ...item,
+            card,
+            name: card.querySelector("h2").textContent,
+            description: card.querySelector("p").textContent,
+            category: card.querySelector(".tag").textContent,
+            image: card.querySelector("img").src
+        });
+    }
+}
+
+async function load_communities() {
+
+    await get_communities();
+
+    for (const item of communities) {
+        item.card.querySelector(".community-bottom span").textContent = member_text(item.memberCount);
+        membership_button(item.card.querySelector(".join-community"), item, load_communities);
+    }
+    display_communities();
+}
+
+function membership_button(button, item, refresh) {
+    button.textContent = item.joined ? "Leave" : "Join";
+    button.setAttribute("aria-label", `${button.textContent} ${item.name}`);
+    button.onclick = () => run(button, async () => {
+        await api(`/communities/${item.code}/members`, item.joined ? "DELETE" : "POST");
+        show_toast(item.joined ? `You left ${item.name}.` : `You joined ${item.name}.`);
+        await refresh();
+    });
+}
+
+// show the communities that match the tab and filters
+function display_communities() {
+
+    const search = get("community-search").value.toLowerCase().trim();
+    const category = get("category-filter").value;
+    let shown = 0;
+
+    for (const item of communities) {
+        const matches = item.joined === joined_only &&
+            (!category || item.category === category) &&
+            (item.name + " " + item.description).toLowerCase().includes(search);
+        item.card.hidden = !matches;
+        if (matches) shown++;
+    }
+
+    const message = get("no-communities");
+    message.hidden = shown > 0;
+    message.textContent = search || category ? "No communities match your search."
+        : joined_only ? "You have not joined a community yet. Pick one in Discover."
+        : "You have joined every community.";
+}
+
+for (const button of get("community-tabs").children) {
+    button.onclick = () => {
+        joined_only = Boolean(button.dataset.joined);
+        select_tab(get("community-tabs"), button);
+        display_communities();
+    };
+}
+get("community-search").oninput = display_communities;
+get("category-filter").onchange = display_communities;
+get("community-form").onsubmit = event => event.preventDefault();
+
+// open the page of one community
+async function open_community(code) {
+
+    await get_communities();
+    active_community = communities.find(item => item.code === code);
+
+    if (!active_community) {
+        location.hash = "communities";
+        return;
+    }
+
+    get("community-title").textContent = active_community.name;
+    get("community-image").src = active_community.image;
+    get("community-category").textContent = active_community.category;
+    get("community-members").textContent = member_text(active_community.memberCount);
+    membership_button(get("membership-button"), active_community, () => open_community(code));
+
+    await load_posts(get("community-posts"), { community: code },
+        "No discussions here yet. Start one, or follow classmates to see theirs.");
+}
+
+/////////////////////////////////////////////////
+// Showing posts
+/////////////////////////////////////////////////
+
+let latest_request = 0;
+
+// load posts into a list, with a button for older ones
+async function load_posts(list, filters, empty_text) {
+
+    const request = ++latest_request;
+    const path = filters.view === "following" && !filters.q ? "/feed?" : "/contents?";
+    const refresh = () => load_posts(list, filters, empty_text);
+
+    async function load_page(before) {
+
+        const query = new URLSearchParams();
+        for (const [name, value] of Object.entries({ ...filters, before })) {
+            if (value) query.set(name, value);
+        }
+
+        const posts = await api(path + query);
+
+        // ignore old answers when a newer search has started
+        if (request !== latest_request) return;
+
+        if (!before) list.replaceChildren();
+        for (const post of posts) list.append(create_post_card(post, refresh));
+        if (!before && !posts.length) list.append(empty_message(empty_text));
+
+        if (posts.length === PAGE_SIZE) {
+            const more = document.createElement("button");
+            more.type = "button";
+            more.className = "button load-more";
+            more.textContent = "Load older posts";
+            more.onclick = () => run(more, async () => {
+                await load_page(posts.at(-1)._id);
+                more.remove();
+            });
+            list.append(more);
+        }
+    }
+
+    reload_posts = refresh;
+    await load_page();
+}
+
+function load_feed() {
+    const empty = {
+        following: "Nothing here yet. Follow classmates to see their posts.",
+        mine: "You have not posted yet. Create a post to start a discussion.",
+        saved: "No saved posts. Use Save on a post to keep it here."
+    };
+    const search = get("post-search").value.trim();
+    const community = get("feed-community").value;
+
+    return load_posts(get("feed-posts"), { view: feed_view, q: search, community },
+        search || community ? "No posts match your search." : empty[feed_view]);
+}
+
+const update_feed = () => load_feed().catch(error => show_toast(error.message));
+
+function show_feed_tab(button) {
+    feed_view = button.dataset.view;
+    select_tab(get("feed-tabs"), button);
+    update_feed();
+}
+
+for (const button of get("feed-tabs").children) {
+    button.onclick = () => show_feed_tab(button);
+}
+get("post-search").oninput = debounce(update_feed);
+get("feed-community").onchange = update_feed;
+
+function create_post_card(post, refresh) {
+
+    const card = get("post-template").content.cloneNode(true).firstElementChild;
+    const find = selector => card.querySelector(selector);
+    const url = "/contents/" + post._id;
+
+    // author, date and community
+    const date = new Date(post.createdAt);
+    find(".author-name").textContent = post.author?.name || "Former student";
+    if (post.author) {
+        find(".author-name").href = post.mine ? "#profile" : "#student/" + post.author._id;
+        find(".author-handle").textContent = "@" + post.author.username;
+        find(".author-photo").src = post.author.profile_image;
+    }
+    find("time").dateTime = date.toISOString();
+    find("time").textContent = date.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) + (post.editedAt ? " (edited)" : "");
+    find(".tag").textContent = community_names[post.community] || "Community";
+
+    // the question and any photo or video
+    find(".post-question").textContent = post.question;
+    find(".post-description").textContent = post.description;
+    if (post.media) {
+        const media = find(post.media.kind === "video" ? ".post-video" : ".post-image");
+        media.src = post.media.url;
+        media.hidden = false;
+    }
+
+    show_like(card, post, url);
+    show_save(card, post, url);
+    show_comments(card, post, url);
+
+    // the owner can edit or delete the post
+    if (post.mine) {
+        find(".edit-post").hidden = false;
+        find(".delete-post").hidden = false;
+        find(".edit-post").onclick = () => open_post_form(post.community, post);
+        find(".delete-post").onclick = async event => {
+            if (!await confirm_delete("Delete this post and its comments? This cannot be undone.")) return;
+            run(event.target, async () => {
+                await api(url, "DELETE");
+                show_toast("Post deleted.");
+                await refresh();
+            });
+        };
+    }
+    return card;
+}
+
+function show_like(card, post, url) {
+
+    const button = card.querySelector(".like-post");
+
+    function display() {
+        button.classList.toggle("active", post.liked);
+        button.setAttribute("aria-pressed", post.liked);
+        button.querySelector("span").textContent = post.likeCount + (post.likeCount === 1 ? " like" : " likes");
+    }
+
+    button.onclick = () => run(button, async () => {
+        await api(url + "/likes", post.liked ? "DELETE" : "POST");
+        post.likeCount += post.liked ? -1 : 1;
+        post.liked = !post.liked;
+        display();
+    });
+    display();
+}
+
+function show_save(card, post, url) {
+
+    const button = card.querySelector(".save-post");
+
+    function display() {
+        button.classList.toggle("active", post.saved);
+        button.querySelector("span").textContent = post.saved ? "Saved" : "Save";
+    }
+
+    button.onclick = () => run(button, async () => {
+        await api(url + "/saved", post.saved ? "DELETE" : "POST");
+        post.saved = !post.saved;
+        display();
+    });
+    display();
+}
+
+function show_comments(card, post, url) {
+
+    const box = card.querySelector(".post-comments");
+    const toggle = card.querySelector(".show-comments");
+    const form = box.querySelector("form");
+
+    function display() {
+
+        const count = post.comments.length;
+        const list = box.querySelector("ul");
+        toggle.querySelector("span").textContent = count + (count === 1 ? " comment" : " comments");
+        list.replaceChildren();
+
+        for (const comment of post.comments) {
+
+            const item = document.createElement("li");
+            const text = document.createElement("span");
+            const name = document.createElement("strong");
+            name.textContent = comment.name + " ";
+            text.append(name, comment.text);
+            item.append(text);
+
+            if (comment.mine && comment._id) {
+                const button = document.createElement("button");
+                button.type = "button";
+                button.textContent = "Delete";
+                button.onclick = () => run(button, async () => {
+                    await api(`${url}/comments/${comment._id}`, "DELETE");
+                    post.comments = post.comments.filter(other => other !== comment);
+                    display();
+                });
+                item.append(button);
+            }
+            list.append(item);
+        }
+    }
+
+    toggle.onclick = () => {
+        box.hidden = !box.hidden;
+        toggle.setAttribute("aria-expanded", !box.hidden);
+    };
+
+    form.onsubmit = event => {
+        event.preventDefault();
+        run(event.submitter, async () => {
+            const comment = await api(url + "/comments", "POST", { text: form.elements.text.value });
+            post.comments.push({ ...comment, name: signed_in_student.name, mine: true });
+            form.reset();
+            display();
+        });
+    };
+    display();
+}
+
+/////////////////////////////////////////////////
+// Creating and editing posts
+/////////////////////////////////////////////////
+
+const post_popup = get("post-popup");
+const post_form = get("post-form");
+const post_media = get("post-media");
+
+function open_post_form(community, post = null) {
+
+    editing_post = post;
+    post_form.reset();
+    show_preview();
+    post_form.querySelector(".form-error").textContent = "";
+
+    get("form-title").textContent = post ? "Edit your post" : "Create a post";
+    get("save-post").textContent = post ? "Save changes" : "Publish";
+    get("post-media-field").hidden = Boolean(post);
+
+    post_form.elements.community.value = community || "all";
+    if (post) {
+        post_form.elements.question.value = post.question;
+        post_form.elements.description.value = post.description;
+    }
+    post_popup.showModal();
+}
+
+get("create-post-button").onclick = () => open_post_form(get("feed-community").value);
+get("discussion-button").onclick = () => open_post_form(active_community.code);
+get("cancel-post").onclick = () => post_popup.close();
+
+// preview the chosen photo or video
+function show_preview() {
+    const file = post_media.files[0];
+    const image = get("post-preview");
+    const video = get("video-preview");
+    video.pause();
+    image.hidden = !file?.type.startsWith("image/");
+    video.hidden = !file?.type.startsWith("video/");
+    if (!image.hidden) image.src = URL.createObjectURL(file);
+    if (!video.hidden) video.src = URL.createObjectURL(file);
+}
+post_media.onchange = show_preview;
+
+post_form.onsubmit = event => {
+    event.preventDefault();
+    run(event.submitter, async () => {
+
+        const { community, question, description } = post_form.elements;
+        const data = { community: community.value, question: question.value, description: description.value };
+
+        if (editing_post) {
+            await api("/contents/" + editing_post._id, "PUT", data);
+            show_toast("Changes saved.");
+        }
+        else {
+            const file = post_media.files[0];
+            if (file) data.mediaUrl = await upload_media(file, "/upload");
+            await api("/contents", "POST", data);
+            show_toast("Post published.");
+        }
+        post_popup.close();
+
+        // show a new feed post under Your posts
+        if (!editing_post && !get("feed").hidden) {
+            show_feed_tab(document.querySelector('[data-view="mine"]'));
+        }
+        else {
+            await reload_posts();
+        }
+    }, post_form);
+};
+
+get("improve-grammar").onclick = event => run(event.target, async () => {
+    const field = post_form.elements.description;
+    if (!field.value.trim()) throw new Error("Write a description first.");
+    field.value = (await api("/grammar", "POST", { description: field.value })).grammar;
+}, post_form);
+
+/////////////////////////////////////////////////
+// Classmates and profiles
+/////////////////////////////////////////////////
+
+const classmate_filters = get("classmate-filters");
+let latest_search = 0;
+
+async function search_users() {
+
+    const search = ++latest_search;
+    const students = await api("/users?" + new URLSearchParams(new FormData(classmate_filters)));
+    if (search !== latest_search) return;
+
+    get("students-count").textContent = students.length + (students.length === 1 ? " student" : " students");
+    show_students(get("student-list"), students, "No classmates match these filters.");
+}
+
+const update_students = () => search_users().catch(error => show_toast(error.message));
+classmate_filters.oninput = debounce(update_students);
+classmate_filters.onsubmit = event => event.preventDefault();
+classmate_filters.onreset = () => setTimeout(update_students);
+
+// suggest classmates, starting with the same programme and shared interests
+async function load_suggestions() {
+
+    const mine = signed_in_student.profile;
+    const score = ({ profile }) => (profile.programme === mine.programme ? 3 : 0) +
+        (profile.interests || []).filter(interest => (mine.interests || []).includes(interest)).length;
+
+    const students = (await api("/users"))
+        .filter(student => !student.following && !student.requested)
+        .sort((a, b) => score(b) - score(a))
+        .slice(0, 3);
+
+    show_students(get("suggested-students"), students, "You are connected with everyone here. New students will show up as they join.");
+}
+
+function show_students(list, students, empty_text) {
+    list.replaceChildren(...students.map(create_student_card));
+    if (!students.length) list.append(empty_message(empty_text));
+}
+
+const course_text = profile => `${profile.programme}, ${profile.year}, ${profile.campus}`;
+
+function show_interests(place, interests) {
+    place.replaceChildren(...(interests || []).map(interest => {
+        const tag = document.createElement("span");
+        tag.textContent = interest;
+        return tag;
+    }));
+}
+
+function create_student_card(student) {
+
+    const card = get("student-template").content.cloneNode(true).firstElementChild;
+    const find = selector => card.querySelector(selector);
+
+    find("img").src = student.profile_image;
+    find(".student-name").textContent = student.name;
+    find(".student-name").href = "#student/" + student._id;
+    find(".student-handle").textContent = "@" + student.username;
+    find(".student-course").textContent = course_text(student.profile);
+    find(".student-bio").textContent = student.profile.about;
+    show_interests(find(".interests"), student.profile.interests);
+    follow_button(find(".follow-student"), student);
+    return card;
+}
+
+function follow_button(button, student, refresh) {
+
+    function display() {
+        button.textContent = student.following ? "Unfollow" : student.requested ? "Cancel request" : "Follow";
+        button.setAttribute("aria-label", `${button.textContent}: ${student.name}`);
+        button.classList.toggle("followed", student.following || student.requested);
+    }
+
+    button.onclick = () => run(button, async () => {
+        const connected = student.following || student.requested;
+        await api("/follow/" + student._id, connected ? "DELETE" : "POST");
+        show_toast(connected ? `You no longer follow ${student.name}.` : `Follow request sent to ${student.name}.`);
+        student.following = false;
+        student.requested = !connected;
+        display();
+        if (refresh) await refresh();
+    });
+    display();
+}
+
+async function open_student(id) {
+
+    const mine = id === signed_in_student._id;
+    const student = mine ? signed_in_student : await api("/users/" + encodeURIComponent(id));
+
+    get("stu-profile-pic").src = student.profile_image;
+    get("stu-profile-name").textContent = student.name;
+    get("stu-profile-username").textContent = "@" + student.username;
+    get("stu-profile-course").textContent = course_text(student.profile);
+    get("student-bio").textContent = student.profile.about;
+    show_interests(get("student-interests"), student.profile.interests);
+
+    get("edit-profile").hidden = !mine;
+    get("follow-profile").hidden = mine;
+    if (!mine) follow_button(get("follow-profile"), student, () => open_student(id));
+
+    await load_posts(get("student-posts"), mine ? { view: "mine" } : { view: "student", studentId: id },
+        mine ? "You have not posted yet."
+            : student.following ? `${student.name} has not posted yet.`
+            : `Follow ${student.name} to see their posts.`);
+}
+
+/////////////////////////////////////////////////
+// Campus resources
+/////////////////////////////////////////////////
+
+// weather codes from Open-Meteo, with the highest code for each description
+const weather_names = [[0, "Clear sky"], [3, "Cloudy"], [48, "Foggy"], [67, "Rainy"], [77, "Snow"], [82, "Rain showers"], [86, "Snow showers"], [99, "Thunderstorm"]];
+
+async function load_weather() {
+    try {
+        const weather = await api("/weather");
+        get("weather-temperature").textContent = Math.round(weather.temperature) + "°C";
+        get("weather-status").textContent = weather_names.find(([code]) => weather.code <= code)?.[1] || "";
+    } catch (error) {
+        get("weather-temperature").textContent = "";
+        get("weather-status").textContent = error.message;
+    }
+}
+
+async function search_books() {
+
+    const status = get("book-status");
+    const results = get("book-results");
+    status.textContent = "Searching…";
+    results.replaceChildren();
+
+    try {
+        const books = await api("/books?q=" + encodeURIComponent(get("book-search").value.trim()));
+        status.textContent = books.length ? "" : "No books found. Try a broader topic.";
+
+        for (const book of books) {
+            const item = document.createElement("li");
+            const title = document.createElement("strong");
+            title.textContent = book.title;
+            item.append(title, (book.author_name || ["Unknown author"]).join(", "));
+            results.append(item);
+        }
+    } catch (error) {
+        status.textContent = error.message;
+    }
+}
+
+get("book-form").onsubmit = event => {
+    event.preventDefault();
+    run(event.submitter, search_books);
+};
+
+get("recommend-books").onclick = event => run(event.target, async () => {
+    get("book-search").value = (await api("/recommend-books")).topic;
+    await search_books();
+});
+
+/////////////////////////////////////////////////
+// Start: check if the student is already logged in
+/////////////////////////////////////////////////
+
+(async () => {
+    try {
+        if ((await api("/login")).login) return await show_home();
+    } catch (error) {
+        show_toast(error.message);
+    }
+    show_login();
+})();
