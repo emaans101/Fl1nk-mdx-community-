@@ -154,7 +154,7 @@ async function open_page() {
 
     try {
         if (page.id === "home") await load_suggestions();
-        if (page.id === "feed") await load_feed();
+        if (page.id === "feed") await Promise.all([load_feed(), load_my_communities()]);
         if (page.id === "communities") await load_communities();
         if (page.id === "community") await open_community(value);
         if (page.id === "classmates") await search_users();
@@ -264,7 +264,7 @@ function show_login() {
     for (const popup of document.querySelectorAll("dialog[open]")) popup.close();
 
     // remove the previous student's information from the page
-    for (const id of ["feed-posts", "community-posts", "student-posts", "student-list", "suggested-students", "request-list"]) {
+    for (const id of ["feed-posts", "community-posts", "student-posts", "student-list", "suggested-students", "request-list", "my-card", "my-communities"]) {
         get(id).replaceChildren();
     }
     get("settings-form").reset();
@@ -288,6 +288,18 @@ async function show_home() {
 function show_account() {
     get("profile-username").textContent = signed_in_student.username;
     get("user-picture").src = signed_in_student.profile_image;
+    get("composer-photo").src = signed_in_student.profile_image;
+    get("create-post-button").textContent = `What do you want to ask, ${signed_in_student.name.split(" ")[0]}?`;
+
+    // show the student's own ID card beside the feed
+    const card = create_student_card(signed_in_student);
+    const link = document.createElement("a");
+    link.className = "button";
+    link.href = "#settings";
+    link.textContent = "Edit profile";
+    card.querySelector(".student-name").href = "#profile";
+    card.querySelector(".follow-student").replaceWith(link);
+    get("my-card").replaceChildren(card);
 }
 
 login_form.onsubmit = event => {
@@ -517,6 +529,30 @@ function membership_button(button, item, refresh) {
     });
 }
 
+// list the joined communities beside the feed
+async function load_my_communities() {
+
+    await get_communities();
+    const joined = communities.filter(item => item.joined);
+
+    get("my-communities").replaceChildren(...joined.map(item => {
+        const link = document.createElement("a");
+        const image = document.createElement("img");
+        image.src = item.image;
+        image.alt = "";
+        link.href = "#community/" + item.code;
+        link.append(image, item.name);
+        return link;
+    }));
+
+    if (!joined.length) {
+        const link = document.createElement("a");
+        link.href = "#communities";
+        link.textContent = "Find a community to join";
+        get("my-communities").append(link);
+    }
+}
+
 // show the communities that match the tab and filters
 function display_communities() {
 
@@ -661,6 +697,7 @@ function create_post_card(post, refresh) {
     find("time").dateTime = date.toISOString();
     find("time").textContent = date.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) + (post.editedAt ? " (edited)" : "");
     find(".tag").textContent = community_names[post.community] || "Community";
+    find(".tag").dataset.community = post.community;
 
     // the question and any photo or video
     find(".post-question").textContent = post.question;
@@ -922,7 +959,10 @@ function create_student_card(student) {
     find(".student-name").textContent = student.name;
     find(".student-name").href = "#student/" + student._id;
     find(".student-handle").textContent = "@" + student.username;
-    find(".student-course").textContent = course_text(student.profile);
+    find(".student-programme").textContent = student.profile.programme;
+    find(".student-year").textContent = student.profile.year;
+    find(".student-campus").textContent = student.profile.campus.replace(" Campus", "");
+    card.dataset.programme = student.profile.programme;
     find(".student-bio").textContent = student.profile.about;
     show_interests(find(".interests"), student.profile.interests);
     follow_button(find(".follow-student"), student);
@@ -955,6 +995,7 @@ async function open_student(id) {
     const student = mine ? signed_in_student : await api("/users/" + encodeURIComponent(id));
 
     get("stu-profile-pic").src = student.profile_image;
+    get("stu-profile-pic").parentElement.dataset.programme = student.profile.programme;
     get("stu-profile-name").textContent = student.name;
     get("stu-profile-username").textContent = "@" + student.username;
     get("stu-profile-course").textContent = course_text(student.profile);

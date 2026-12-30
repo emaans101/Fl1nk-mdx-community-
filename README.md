@@ -8,9 +8,9 @@ The demo runs on GitHub Pages, which cannot run a server or a database. It uses 
 
 ![FL1NK home page](design/screenshots/home.png)
 
-| Feed in the dark theme | Classmates on a phone |
+| Feed in the dark theme | Home page on a phone |
 | --- | --- |
-| ![Feed in the dark theme](design/screenshots/feed-dark.png) | ![Classmates page on a phone](design/screenshots/classmates-phone.png) |
+| ![Feed in the dark theme](design/screenshots/feed-dark.png) | ![Home page on a phone](design/screenshots/home-phone.png) |
 
 ## Project information
 
