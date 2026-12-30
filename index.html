@@ -98,9 +98,9 @@
                         <div id="suggested-students" class="student-cards"></div>
                     </section>
                     <section class="shortcuts" aria-label="Shortcuts">
-                        <a href="#communities"><img src="images/discover.webp" width="400" height="419" alt=""><span><strong>Join a community</strong>AI, computing, sport and more</span></a>
-                        <a href="#feed"><img src="images/events.webp" width="400" height="267" alt=""><span><strong>Catch up on the feed</strong>Posts from people you follow</span></a>
-                        <a href="#resources"><img src="images/classmates.webp" width="400" height="282" alt=""><span><strong>Study together</strong>Find books for your course</span></a>
+                        <a class="pink" href="#communities"><span><strong>Join a community</strong>AI, computing, sport and more</span><img src="images/discover.webp" width="400" height="419" alt=""></a>
+                        <a class="yellow" href="#feed"><span><strong>Catch up on the feed</strong>Posts from people you follow</span><img src="images/events.webp" width="400" height="267" alt=""></a>
+                        <a class="lilac" href="#resources"><span><strong>Study smarter</strong>Find books for your course</span><img src="images/classmates.webp" width="400" height="282" alt=""></a>
                     </section>
                 </div>
             </section>
@@ -112,14 +112,25 @@
                     <img src="images/post-banner.webp" width="800" height="400" alt="">
                 </div>
 
-                <div class="content narrow">
+                <div class="content feed-layout">
+                    <aside class="feed-sidebar">
+                        <div id="my-card"></div>
+                        <nav class="panel" aria-labelledby="my-communities-title">
+                            <h2 id="my-communities-title">Your communities</h2>
+                            <div id="my-communities"></div>
+                        </nav>
+                    </aside>
+                    <div class="feed-column">
+                    <div class="composer">
+                        <img id="composer-photo" src="images/default_pic.webp" width="48" height="48" alt="">
+                        <button type="button" id="create-post-button">What do you want to ask?</button>
+                    </div>
                     <div class="toolbar">
                         <div class="tabs" id="feed-tabs">
                             <button type="button" data-view="following" aria-pressed="true">Following</button>
                             <button type="button" data-view="mine" aria-pressed="false">Your posts</button>
                             <button type="button" data-view="saved" aria-pressed="false">Saved</button>
                         </div>
-                        <button type="button" id="create-post-button" class="button primary">Create post</button>
                     </div>
                     <div class="filters">
                         <label>Search posts <input type="search" id="post-search" maxlength="120"></label>
@@ -134,6 +145,7 @@
                         </label>
                     </div>
                     <div id="feed-posts"></div>
+                    </div>
                 </div>
             </section>
 
@@ -262,6 +274,7 @@
             <section id="student" class="page" hidden>
                 <div class="content narrow">
                     <div class="panel student-profile">
+                        <div class="id-band"><span>FL1NK</span></div>
                         <img id="stu-profile-pic" src="images/default_pic.webp" alt="">
                         <div>
                             <h1 id="stu-profile-name"></h1>
@@ -329,6 +342,13 @@
         </main>
 
         <footer>
+            <img src="images/logo.webp" width="72" height="72" alt="">
+            <nav aria-label="Footer">
+                <a href="#feed">Feed</a>
+                <a href="#communities">Communities</a>
+                <a href="#classmates">Classmates</a>
+                <a href="#resources">Resources</a>
+            </nav>
             <p>© 2026 FL1NK. A student project, not an official Middlesex University service.</p>
         </footer>
     </div>
@@ -350,6 +370,7 @@
             </div>
 
             <form id="login-form" class="form-grid">
+                <h2>Welcome back</h2>
                 <label class="wide">Email <input type="email" name="email" autocomplete="username" required></label>
                 <label class="wide">Password
                     <span class="password-field"><input type="password" name="password" autocomplete="current-password" required><button type="button" class="eye-icon" aria-label="Show password"><svg><use href="#icon-eye"/></svg></button></span>
@@ -359,6 +380,7 @@
             </form>
 
             <form id="register-form" class="form-grid" hidden>
+                <h2>Create your account</h2>
                 <!-- step 1: account details -->
                 <div id="register-step-1" class="form-grid wide">
                     <label>Full name <input name="name" maxlength="60" autocomplete="name" required></label>
@@ -491,13 +513,19 @@
     </template>
 
     <template id="student-template">
+        <!-- designed like a campus ID card -->
         <article class="student-card">
-            <img src="images/default_pic.webp" width="72" height="72" alt="">
+            <div class="id-band"><span>FL1NK</span></div>
+            <img src="images/default_pic.webp" width="84" height="84" alt="">
             <div>
                 <h3><a class="student-name"></a></h3>
                 <p class="student-handle"></p>
             </div>
-            <p class="student-course"></p>
+            <dl>
+                <div class="wide"><dt>Programme</dt><dd class="student-programme"></dd></div>
+                <div><dt>Year</dt><dd class="student-year"></dd></div>
+                <div><dt>Campus</dt><dd class="student-campus"></dd></div>
+            </dl>
             <p class="student-bio"></p>
             <div class="interests"></div>
             <button type="button" class="button follow-student">Follow</button>
